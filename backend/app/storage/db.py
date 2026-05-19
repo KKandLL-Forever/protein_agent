@@ -1,3 +1,4 @@
+from sqlalchemy import event
 from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker, AsyncSession
 from app.config.settings import get_settings
 
@@ -10,10 +11,17 @@ def _url() -> str:
     return "sqlite+aiosqlite:///:memory:" if p == ":memory:" else f"sqlite+aiosqlite:///{p}"
 
 
+def _enable_sqlite_fk(dbapi_conn, _):
+    cur = dbapi_conn.cursor()
+    cur.execute("PRAGMA foreign_keys=ON")
+    cur.close()
+
+
 def get_engine():
     global _engine
     if _engine is None:
         _engine = create_async_engine(_url())
+        event.listen(_engine.sync_engine, "connect", _enable_sqlite_fk)
     return _engine
 
 
