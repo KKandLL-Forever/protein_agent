@@ -17,4 +17,13 @@ def _create(provider: str, model: str, api_key: str) -> BaseChatModel:
 
 def get_llm() -> BaseChatModel:
     s = get_settings()
+    if s.llm_provider == "fake":
+        from langchain_core.language_models.fake_chat_models import FakeMessagesListChatModel
+        from langchain_core.messages import AIMessage
+        return FakeMessagesListChatModel(responses=[
+            AIMessage(content="", tool_calls=[{
+                "id": "c1", "name": "predict_protein_properties", "args": {"sequence": "MKLVTV"},
+            }]),
+            AIMessage(content="蛋白长度 6,分子量 ~702 Da。"),
+        ])
     return _create(s.llm_provider, s.llm_model, s.llm_api_key)

@@ -6,7 +6,7 @@ from pydantic import Field
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore", case_sensitive=False)
 
-    llm_provider: Literal["deepseek", "openai", "anthropic"] = "deepseek"
+    llm_provider: Literal["deepseek", "openai", "anthropic", "fake"] = "deepseek"
     llm_model: str = "deepseek-chat"
     llm_api_key: str
 
