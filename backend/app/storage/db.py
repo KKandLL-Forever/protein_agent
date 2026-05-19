@@ -11,9 +11,11 @@ def _url() -> str:
     return "sqlite+aiosqlite:///:memory:" if p == ":memory:" else f"sqlite+aiosqlite:///{p}"
 
 
-def _enable_sqlite_fk(dbapi_conn, _):
+def _enable_sqlite_pragmas(dbapi_conn, _):
     cur = dbapi_conn.cursor()
     cur.execute("PRAGMA foreign_keys=ON")
+    cur.execute("PRAGMA journal_mode=WAL")
+    cur.execute("PRAGMA busy_timeout=5000")
     cur.close()
 
 
@@ -21,7 +23,7 @@ def get_engine():
     global _engine
     if _engine is None:
         _engine = create_async_engine(_url())
-        event.listen(_engine.sync_engine, "connect", _enable_sqlite_fk)
+        event.listen(_engine.sync_engine, "connect", _enable_sqlite_pragmas)
     return _engine
 
 
