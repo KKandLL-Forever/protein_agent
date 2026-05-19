@@ -35,3 +35,46 @@ async def test_agent_invokes_tool_and_returns_text(fake_llm_with_tool_call):
     assert "6" in msgs[-1].content or "702" in msgs[-1].content
     # tool message present
     assert any(isinstance(m, ToolMessage) for m in msgs)
+
+
+from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker
+from app.storage.models import Base
+from app.storage.repositories import SessionRepository, MessageRepository
+from app.agent.graph import stream_chat
+
+
+@pytest.fixture
+async def db_session():
+    engine = create_async_engine("sqlite+aiosqlite:///:memory:")
+    async with engine.begin() as c:
+        await c.run_sync(Base.metadata.create_all)
+    maker = async_sessionmaker(engine, expire_on_commit=False)
+    async with maker() as s:
+        yield s
+
+
+async def test_stream_chat_emits_events_and_persists(fake_llm_with_tool_call, db_session):
+    graph = build_graph(checkpointer=MemorySaver(), llm=fake_llm_with_tool_call)
+    srepo = SessionRepository(db_session)
+    mrepo = MessageRepository(db_session)
+    session = await srepo.create()
+    await db_session.commit()
+
+    events: list[dict] = []
+    async for ev in stream_chat(
+        graph=graph,
+        session_id=session.id,
+        user_message="预测 MKLVTV 的性质",
+        message_repo=mrepo,
+    ):
+        events.append(ev)
+    await db_session.commit()
+
+    types = [e["type"] for e in events]
+    assert "tool_call" in types
+    assert "tool_result" in types
+    assert types[-1] == "done"
+
+    msgs = await mrepo.list_by_session(session.id)
+    roles = [m.role for m in msgs]
+    assert roles == ["user", "assistant", "tool", "assistant"]
