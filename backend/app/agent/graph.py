@@ -1,14 +1,14 @@
 from langgraph.graph import END, StateGraph
 from langgraph.prebuilt import ToolNode
 
-from app.agent.llm import get_llm
+from app.agent import llm as _llm_module
 from app.agent.nodes import make_llm_node, route_tools
 from app.agent.state import AgentState
 from app.tools import TOOLS
 
 
 def build_graph(checkpointer, llm=None):
-    llm = llm or get_llm()
+    llm = llm or _llm_module.get_llm()
     g = StateGraph(AgentState)
     g.add_node("llm", make_llm_node(llm))
     g.add_node("tools", ToolNode(TOOLS))
