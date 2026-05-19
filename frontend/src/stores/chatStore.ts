@@ -1,0 +1,100 @@
+import { create } from "zustand";
+import { api } from "../api/client";
+import { streamChat } from "../api/chatStream";
+import type { ChatMessage, SessionSummary } from "../types/events";
+
+type RawMessage = {
+  id: string;
+  role: "user" | "assistant" | "tool";
+  content: string;
+  tool_calls?: { id: string; name: string; args: Record<string, unknown> }[] | null;
+  tool_call_id?: string | null;
+};
+
+type State = {
+  sessionId: string | null;
+  sessions: SessionSummary[];
+  messages: ChatMessage[];
+  isStreaming: boolean;
+  initSession: () => Promise<void>;
+  loadSessions: () => Promise<void>;
+  selectSession: (id: string) => Promise<void>;
+  send: (text: string) => Promise<void>;
+};
+
+export const useChatStore = create<State>((set, get) => ({
+  sessionId: null,
+  sessions: [],
+  messages: [],
+  isStreaming: false,
+
+  async loadSessions() {
+    const sessions = await api<SessionSummary[]>("/api/sessions");
+    set({ sessions });
+  },
+
+  async initSession() {
+    const s = await api<SessionSummary>("/api/sessions", { method: "POST" });
+    set({ sessionId: s.id, messages: [] });
+    await get().loadSessions();
+  },
+
+  async selectSession(id) {
+    const msgs = await api<RawMessage[]>(`/api/sessions/${id}/messages`);
+    const mapped: ChatMessage[] = msgs.map((m) => ({
+      id: m.id,
+      role: m.role,
+      content: m.content,
+      toolCalls: m.tool_calls ?? undefined,
+      toolCallId: m.tool_call_id ?? undefined,
+    }));
+    set({ sessionId: id, messages: mapped });
+  },
+
+  async send(text) {
+    const sid = get().sessionId;
+    if (!sid) throw new Error("no session");
+    const userMsg: ChatMessage = { id: crypto.randomUUID(), role: "user", content: text };
+    set((s) => ({ messages: [...s.messages, userMsg], isStreaming: true }));
+
+    let assistant: ChatMessage = { id: crypto.randomUUID(), role: "assistant", content: "" };
+    set((s) => ({ messages: [...s.messages, assistant] }));
+
+    try {
+      for await (const ev of streamChat(sid, text)) {
+        if (ev.type === "token") {
+          assistant = { ...assistant, content: assistant.content + ev.content };
+          set((s) => ({
+            messages: s.messages.map((m) => (m.id === assistant.id ? assistant : m)),
+          }));
+        } else if (ev.type === "tool_call") {
+          assistant = {
+            ...assistant,
+            toolCalls: [...(assistant.toolCalls ?? []), { id: ev.id, name: ev.name, args: ev.args }],
+          };
+          set((s) => ({
+            messages: s.messages.map((m) => (m.id === assistant.id ? assistant : m)),
+          }));
+        } else if (ev.type === "tool_result") {
+          const tool: ChatMessage = {
+            id: crypto.randomUUID(),
+            role: "tool",
+            content: JSON.stringify(ev.result),
+            toolCallId: ev.id,
+            toolResult: ev.result,
+          };
+          set((s) => ({ messages: [...s.messages, tool] }));
+          assistant = { id: crypto.randomUUID(), role: "assistant", content: "" };
+          set((s) => ({ messages: [...s.messages, assistant] }));
+        } else if (ev.type === "error") {
+          assistant = { ...assistant, content: assistant.content + `\n\n[错误: ${ev.message}]` };
+          set((s) => ({
+            messages: s.messages.map((m) => (m.id === assistant.id ? assistant : m)),
+          }));
+        }
+      }
+    } finally {
+      set({ isStreaming: false });
+    }
+  },
+}));
