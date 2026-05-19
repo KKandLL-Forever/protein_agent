@@ -7,3 +7,5 @@ data/
 .coverage
 .mypy_cache/
 .ruff_cache/
+*.egg-info/
+.uvicorn.pid
