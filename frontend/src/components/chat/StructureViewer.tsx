@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { memo, useEffect, useRef } from "react";
 
 type Props = {
   pdb: string;
@@ -11,7 +11,7 @@ declare global {
   }
 }
 
-export function StructureViewer({ pdb }: Props) {
+function StructureViewerInner({ pdb }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -32,11 +32,12 @@ export function StructureViewer({ pdb }: Props) {
         if (b >= 50) return "#ffdb13";
         return "#ff7d45";
       };
-      // cartoon for real ESMFold PDB (needs full backbone N/CA/C/O atoms),
-      // sphere as fallback so CA-only mock PDBs still show something.
+      // cartoon for real ESMFold PDB (renders as no-op when only CA atoms exist).
+      // stick + sphere ensure CA-only mock PDBs still show a connected chain.
       viewer.setStyle({}, {
         cartoon: { colorfunc: colorByPLDDT },
-        sphere: { colorfunc: colorByPLDDT, radius: 0.5 },
+        stick: { colorfunc: colorByPLDDT, radius: 0.2 },
+        sphere: { colorfunc: colorByPLDDT, radius: 0.6 },
       });
       viewer.zoomTo();
       viewer.render();
@@ -56,3 +57,5 @@ export function StructureViewer({ pdb }: Props) {
     />
   );
 }
+
+export const StructureViewer = memo(StructureViewerInner, (a, b) => a.pdb === b.pdb);
