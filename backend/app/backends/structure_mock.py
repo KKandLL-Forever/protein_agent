@@ -4,6 +4,7 @@ from app.backends.structure_base import StructureResult
 _TOY_PDB_TEMPLATE = """HEADER    MOCK STRUCTURE
 TITLE     toy mock structure for development
 {atoms}
+{conects}
 END
 """
 
@@ -19,7 +20,9 @@ class MockStructureBackend:
                 f"ATOM  {i:5d}  CA  {self._three_letter(aa)} A{i:4d}    "
                 f"{x:8.3f}{0.000:8.3f}{0.000:8.3f}  1.00 70.00           C"
             )
-        pdb = _TOY_PDB_TEMPLATE.format(atoms="\n".join(atoms))
+        # CONECT records connect consecutive CA atoms so viewers render a chain.
+        conects = [f"CONECT{i:5d}{i + 1:5d}" for i in range(1, len(sequence))]
+        pdb = _TOY_PDB_TEMPLATE.format(atoms="\n".join(atoms), conects="\n".join(conects))
         return StructureResult(
             pdb=pdb,
             plddt_mean=70.0,
