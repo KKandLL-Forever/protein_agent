@@ -1,5 +1,6 @@
 import pytest
-from app.services.protein_service import _validate_and_normalize, predict_properties
+from app.services.protein_service import predict_properties
+from app.services.sequence_utils import validate_and_normalize as _validate_and_normalize
 from app.services.models import DomainError
 
 
