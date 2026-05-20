@@ -14,6 +14,10 @@ class Settings(BaseSettings):
     protein_backend: Literal["mock", "hf", "local"] = "mock"
     hf_api_token: str | None = None
 
+    structure_backend: Literal["mock", "replicate", "local"] = "mock"
+    replicate_api_token: str | None = None
+    replicate_esmfold_version: str = "f1a3a76a39b0d24ed95b85d2c89aac4f70c3d22ed7e9b9e7e0fa01ff8d2c1a0c"
+
     sqlite_path: str = "./data/agent.db"
     checkpoint_path: str = "./data/checkpoints.db"
     log_level: str = "INFO"
