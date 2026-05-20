@@ -37,3 +37,13 @@ class BackendError(Exception):
         super().__init__(message)
         self.message = message
         self.user_safe = False
+
+
+class StructurePrediction(BaseModel):
+    sequence: str
+    length: int
+    pdb: str
+    plddt_mean: float
+    plddt_per_residue: list[float]
+    backend: str
+    warnings: list[str] = Field(default_factory=list)
