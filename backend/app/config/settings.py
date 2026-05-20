@@ -9,6 +9,7 @@ class Settings(BaseSettings):
     llm_provider: Literal["deepseek", "openai", "anthropic", "fake"] = "deepseek"
     llm_model: str = "deepseek-chat"
     llm_api_key: str
+    llm_base_url: str | None = None
 
     protein_backend: Literal["mock", "hf", "local"] = "mock"
     hf_api_token: str | None = None

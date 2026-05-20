@@ -2,16 +2,25 @@ from langchain_core.language_models import BaseChatModel
 from app.config.settings import get_settings
 
 
-def _create(provider: str, model: str, api_key: str) -> BaseChatModel:
+def _create(provider: str, model: str, api_key: str, base_url: str | None = None) -> BaseChatModel:
     if provider == "deepseek":
         from langchain_deepseek import ChatDeepSeek
-        return ChatDeepSeek(model=model, api_key=api_key, temperature=0.2)
+        kwargs = {"model": model, "api_key": api_key, "temperature": 0.2}
+        if base_url:
+            kwargs["api_base"] = base_url
+        return ChatDeepSeek(**kwargs)
     if provider == "openai":
         from langchain_openai import ChatOpenAI
-        return ChatOpenAI(model=model, api_key=api_key, temperature=0.2)
+        kwargs = {"model": model, "api_key": api_key, "temperature": 0.2}
+        if base_url:
+            kwargs["base_url"] = base_url
+        return ChatOpenAI(**kwargs)
     if provider == "anthropic":
         from langchain_anthropic import ChatAnthropic
-        return ChatAnthropic(model=model, api_key=api_key, temperature=0.2)
+        kwargs = {"model": model, "api_key": api_key, "temperature": 0.2}
+        if base_url:
+            kwargs["base_url"] = base_url
+        return ChatAnthropic(**kwargs)
     raise ValueError(f"unknown LLM provider: {provider}")
 
 
@@ -26,4 +35,4 @@ def get_llm() -> BaseChatModel:
             }]),
             AIMessage(content="蛋白长度 6,分子量 ~702 Da。"),
         ])
-    return _create(s.llm_provider, s.llm_model, s.llm_api_key)
+    return _create(s.llm_provider, s.llm_model, s.llm_api_key, s.llm_base_url)
