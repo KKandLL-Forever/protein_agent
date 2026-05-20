@@ -7,9 +7,9 @@ from app.tools.protein_properties import predict_protein_properties
 from app.tools.uniprot import fetch_uniprot_entry
 
 
-def test_tools_list_exports_both():
+def test_tools_list_exports_all():
     names = {t.name for t in TOOLS}
-    assert names == {"predict_protein_properties", "fetch_uniprot_entry"}
+    assert names == {"predict_protein_properties", "fetch_uniprot_entry", "predict_protein_structure"}
 
 
 async def test_predict_tool_calls_service():
