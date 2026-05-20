@@ -11,8 +11,9 @@ from app.agent.graph import build_graph
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     settings = get_settings()
-    db_path = settings.sqlite_path if settings.sqlite_path != ":memory:" else ":memory:"
-    async with AsyncSqliteSaver.from_conn_string(db_path) as cp:
+    # checkpointer uses a SEPARATE sqlite file from the business DB to avoid lock contention
+    cp_path = settings.checkpoint_path if settings.sqlite_path != ":memory:" else ":memory:"
+    async with AsyncSqliteSaver.from_conn_string(cp_path) as cp:
         app.state.graph = build_graph(checkpointer=cp)
         yield
 

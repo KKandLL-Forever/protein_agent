@@ -15,6 +15,7 @@ class Settings(BaseSettings):
     hf_api_token: str | None = None
 
     sqlite_path: str = "./data/agent.db"
+    checkpoint_path: str = "./data/checkpoints.db"
     log_level: str = "INFO"
     cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:5173"])
 
