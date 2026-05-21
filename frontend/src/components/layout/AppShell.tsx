@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { useChatStore } from "../../stores/chatStore";
+import { Button } from "@/components/ui/button";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const sessions = useChatStore((s) => s.sessions);
@@ -28,19 +29,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="flex h-screen">
-      <aside className="w-64 border-r bg-gray-50 flex flex-col">
+      <aside className="w-64 border-r bg-muted/40 flex flex-col">
         <div className="p-3 border-b flex items-center justify-between">
           <h2 className="font-semibold">对话</h2>
-          <button onClick={() => initSession()} className="text-sm px-2 py-1 border rounded">
+          <Button size="sm" variant="outline" onClick={() => initSession()}>
             + 新建
-          </button>
+          </Button>
         </div>
         <div className="flex-1 overflow-y-auto">
           {sessions.map((s) => (
             <div
               key={s.id}
-              className={`group flex items-center w-full px-3 py-2 text-sm hover:bg-gray-100 ${
-                s.id === sessionId ? "bg-blue-50 text-blue-700" : ""
+              className={`group flex items-center w-full px-3 py-2 text-sm hover:bg-accent ${
+                s.id === sessionId ? "bg-accent text-accent-foreground" : ""
               }`}
             >
               <button
@@ -52,7 +53,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </button>
               <button
                 onClick={() => onDelete(s.id, s.title)}
-                className="ml-2 text-xs text-gray-400 opacity-0 group-hover:opacity-100 hover:text-red-600"
+                className="ml-2 text-xs text-muted-foreground opacity-0 group-hover:opacity-100 hover:text-destructive"
                 title="删除会话"
               >
                 ✕

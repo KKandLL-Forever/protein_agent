@@ -1,4 +1,6 @@
 import { StructureViewer } from "./StructureViewer";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 
 type Props = { result: Record<string, unknown> };
 
@@ -27,49 +29,53 @@ export function ToolResultCard({ result }: Props) {
     const plddtMean = Number(result.plddt_mean);
     const backend = String(result.backend);
     const warnings = Array.isArray(result.warnings) ? (result.warnings as string[]) : [];
-
     return (
-      <div className="border rounded-lg p-3 my-2 bg-indigo-50 text-sm">
-        <div className="font-medium text-indigo-900 mb-2 flex items-center justify-between">
-          <span>🧬 3D 结构预测</span>
-          <button
-            onClick={() => downloadPdb(pdb, sequence)}
-            className="text-xs px-2 py-1 border border-indigo-300 rounded hover:bg-indigo-100"
-          >
+      <Card className="my-2 bg-indigo-50/50 border-indigo-200">
+        <CardHeader className="flex flex-row items-center justify-between space-y-0 p-3">
+          <CardTitle className="text-sm text-indigo-900 font-medium">🧬 3D 结构预测</CardTitle>
+          <Button variant="outline" size="sm" onClick={() => downloadPdb(pdb, sequence)}>
             下载 .pdb
-          </button>
-        </div>
-        <StructureViewer pdb={pdb} />
-        <div className="mt-2 text-indigo-800 text-xs">
-          pLDDT 均值: {plddtMean.toFixed(1)} · backend: {backend}
-        </div>
-        {warnings.length > 0 && (
-          <div className="mt-1 text-amber-700 text-xs">⚠ {warnings.join("; ")}</div>
-        )}
-      </div>
+          </Button>
+        </CardHeader>
+        <CardContent className="p-3 pt-0 text-sm">
+          <StructureViewer pdb={pdb} />
+          <div className="mt-2 text-indigo-800 text-xs">
+            pLDDT 均值: {plddtMean.toFixed(1)} · backend: {backend}
+          </div>
+          {warnings.length > 0 && (
+            <div className="mt-1 text-amber-700 text-xs">⚠ {warnings.join("; ")}</div>
+          )}
+        </CardContent>
+      </Card>
     );
   }
 
   if (isPropertyResult(result)) {
     return (
-      <div className="border rounded-lg p-3 my-2 bg-green-50 text-sm">
-        <div className="font-medium text-green-900 mb-2">🧬 蛋白性质</div>
-        <div className="grid grid-cols-2 gap-1 text-green-800">
-          <div>长度</div><div>{String(result.length)}</div>
-          <div>分子量 (Da)</div><div>{Number(result.molecular_weight).toFixed(1)}</div>
-          <div>等电点 (pI)</div><div>{Number(result.isoelectric_point).toFixed(2)}</div>
-          <div>疏水性 (GRAVY)</div><div>{Number(result.hydrophobicity).toFixed(3)}</div>
-        </div>
-        {Array.isArray(result.warnings) && (result.warnings as string[]).length > 0 && (
-          <div className="mt-2 text-amber-700 text-xs">⚠ {(result.warnings as string[]).join("; ")}</div>
-        )}
-      </div>
+      <Card className="my-2 bg-green-50/50 border-green-200">
+        <CardHeader className="p-3">
+          <CardTitle className="text-sm text-green-900 font-medium">🧬 蛋白性质</CardTitle>
+        </CardHeader>
+        <CardContent className="p-3 pt-0 text-sm">
+          <div className="grid grid-cols-2 gap-1 text-green-800">
+            <div>长度</div><div>{String(result.length)}</div>
+            <div>分子量 (Da)</div><div>{Number(result.molecular_weight).toFixed(1)}</div>
+            <div>等电点 (pI)</div><div>{Number(result.isoelectric_point).toFixed(2)}</div>
+            <div>疏水性 (GRAVY)</div><div>{Number(result.hydrophobicity).toFixed(3)}</div>
+          </div>
+          {Array.isArray(result.warnings) && (result.warnings as string[]).length > 0 && (
+            <div className="mt-2 text-amber-700 text-xs">⚠ {(result.warnings as string[]).join("; ")}</div>
+          )}
+        </CardContent>
+      </Card>
     );
   }
 
   return (
-    <div className="border rounded-lg p-3 my-2 bg-gray-50 text-xs">
-      <pre className="whitespace-pre-wrap break-all">{JSON.stringify(result, null, 2)}</pre>
-    </div>
+    <Card className="my-2">
+      <CardContent className="p-3 text-xs">
+        <pre className="whitespace-pre-wrap break-all">{JSON.stringify(result, null, 2)}</pre>
+      </CardContent>
+    </Card>
   );
 }

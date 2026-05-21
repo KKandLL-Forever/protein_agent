@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { useChatStore } from "../../stores/chatStore";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
 
 export function ChatInput() {
   const [text, setText] = useState("");
@@ -16,7 +18,7 @@ export function ChatInput() {
 
   return (
     <div className="border-t p-3 flex gap-2">
-      <textarea
+      <Textarea
         value={text}
         onChange={(e) => setText(e.target.value)}
         onKeyDown={(e) => {
@@ -27,16 +29,12 @@ export function ChatInput() {
         }}
         placeholder="试试: 预测序列 MKLVTV 的性质,或查询 UniProt P12345"
         rows={2}
-        className="flex-1 border rounded px-3 py-2 resize-none"
+        className="flex-1 resize-none"
         disabled={isStreaming || !sessionId}
       />
-      <button
-        onClick={onSend}
-        disabled={isStreaming || !text.trim() || !sessionId}
-        className="px-4 py-2 bg-blue-600 text-white rounded disabled:bg-gray-300"
-      >
+      <Button onClick={onSend} disabled={isStreaming || !text.trim() || !sessionId}>
         {isStreaming ? "进行中..." : "发送"}
-      </button>
+      </Button>
     </div>
   );
 }
