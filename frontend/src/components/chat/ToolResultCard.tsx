@@ -1,6 +1,8 @@
+import { toast } from "sonner";
 import { StructureViewer } from "./StructureViewer";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 type Props = { result: Record<string, unknown> };
 
@@ -20,6 +22,7 @@ function downloadPdb(pdb: string, sequence: string) {
   a.download = `${sequence.slice(0, 8)}.pdb`;
   a.click();
   URL.revokeObjectURL(url);
+  toast.success("PDB 已下载");
 }
 
 export function ToolResultCard({ result }: Props) {
@@ -33,9 +36,14 @@ export function ToolResultCard({ result }: Props) {
       <Card className="my-2 bg-indigo-50/50 border-indigo-200">
         <CardHeader className="flex flex-row items-center justify-between space-y-0 p-3">
           <CardTitle className="text-sm text-indigo-900 font-medium">🧬 3D 结构预测</CardTitle>
-          <Button variant="outline" size="sm" onClick={() => downloadPdb(pdb, sequence)}>
-            下载 .pdb
-          </Button>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button variant="outline" size="sm" onClick={() => downloadPdb(pdb, sequence)}>
+                下载 .pdb
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>保存结构为 .pdb 文件,可在 PyMOL/ChimeraX 中打开</TooltipContent>
+          </Tooltip>
         </CardHeader>
         <CardContent className="p-3 pt-0 text-sm">
           <StructureViewer pdb={pdb} />
