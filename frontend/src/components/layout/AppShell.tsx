@@ -5,6 +5,10 @@ import { useChatStore } from "../../stores/chatStore";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Sheet, SheetContent, SheetTrigger, SheetTitle } from "@/components/ui/sheet";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 function SidebarContent({ onItemClick }: { onItemClick?: () => void }) {
   const sessions = useChatStore((s) => s.sessions);
@@ -12,6 +16,7 @@ function SidebarContent({ onItemClick }: { onItemClick?: () => void }) {
   const selectSession = useChatStore((s) => s.selectSession);
   const initSession = useChatStore((s) => s.initSession);
   const deleteSession = useChatStore((s) => s.deleteSession);
+  const [pendingDelete, setPendingDelete] = useState<{ id: string; title: string } | null>(null);
 
   const handleSelect = async (id: string) => {
     await selectSession(id);
@@ -23,10 +28,12 @@ function SidebarContent({ onItemClick }: { onItemClick?: () => void }) {
     onItemClick?.();
   };
 
-  const handleDelete = async (id: string, title: string) => {
-    if (!window.confirm(`删除会话「${title}」?`)) return;
+  const confirmDelete = async () => {
+    if (!pendingDelete) return;
+    const target = pendingDelete;
+    setPendingDelete(null);
     try {
-      await deleteSession(id);
+      await deleteSession(target.id);
       toast.success("会话已删除");
     } catch {
       toast.error("删除失败");
@@ -64,7 +71,7 @@ function SidebarContent({ onItemClick }: { onItemClick?: () => void }) {
             <Tooltip>
               <TooltipTrigger asChild>
                 <button
-                  onClick={() => handleDelete(s.id, s.title)}
+                  onClick={() => setPendingDelete({ id: s.id, title: s.title })}
                   className="ml-2 text-xs text-muted-foreground opacity-0 group-hover:opacity-100 hover:text-destructive"
                 >
                   ✕
@@ -75,6 +82,26 @@ function SidebarContent({ onItemClick }: { onItemClick?: () => void }) {
           </div>
         ))}
       </div>
+
+      <AlertDialog open={pendingDelete !== null} onOpenChange={(open) => { if (!open) setPendingDelete(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>删除会话?</AlertDialogTitle>
+            <AlertDialogDescription>
+              将永久删除「{pendingDelete?.title}」及其全部消息记录,无法恢复。
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>取消</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={confirmDelete}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              删除
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   );
 }
