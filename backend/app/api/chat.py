@@ -23,6 +23,11 @@ async def chat_stream(req: ChatRequest, request: Request, db: AsyncSession = Dep
     sess = await srepo.get(req.session_id)
     if not sess:
         raise HTTPException(404, "session not found")
+    # auto-title: if still default, derive from first user message
+    if sess.title == "新对话":
+        candidate = req.message.strip().replace("\n", " ")[:30]
+        if candidate:
+            sess.title = candidate
     mrepo = MessageRepository(db)
     graph = request.app.state.graph
 

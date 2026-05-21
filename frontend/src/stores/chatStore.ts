@@ -19,6 +19,7 @@ type State = {
   initSession: () => Promise<void>;
   loadSessions: () => Promise<void>;
   selectSession: (id: string) => Promise<void>;
+  deleteSession: (id: string) => Promise<void>;
   send: (text: string) => Promise<void>;
 };
 
@@ -41,14 +42,35 @@ export const useChatStore = create<State>((set, get) => ({
 
   async selectSession(id) {
     const msgs = await api<RawMessage[]>(`/api/sessions/${id}/messages`);
-    const mapped: ChatMessage[] = msgs.map((m) => ({
-      id: m.id,
-      role: m.role,
-      content: m.content,
-      toolCalls: m.tool_calls ?? undefined,
-      toolCallId: m.tool_call_id ?? undefined,
-    }));
+    const mapped: ChatMessage[] = msgs.map((m) => {
+      let toolResult: Record<string, unknown> | undefined;
+      if (m.role === "tool" && m.content) {
+        try { toolResult = JSON.parse(m.content) as Record<string, unknown>; }
+        catch { /* leave as raw text */ }
+      }
+      return {
+        id: m.id,
+        role: m.role,
+        content: m.content,
+        toolCalls: m.tool_calls ?? undefined,
+        toolCallId: m.tool_call_id ?? undefined,
+        toolResult,
+      };
+    });
     set({ sessionId: id, messages: mapped });
+  },
+
+  async deleteSession(id) {
+    await api(`/api/sessions/${id}`, { method: "DELETE" });
+    await get().loadSessions();
+    const state = get();
+    if (state.sessionId !== id) return;
+    // Currently-selected was deleted — fall back to most recent remaining or clear.
+    if (state.sessions.length > 0) {
+      await get().selectSession(state.sessions[0].id);
+    } else {
+      set({ sessionId: null, messages: [] });
+    }
   },
 
   async send(text) {

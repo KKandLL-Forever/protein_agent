@@ -30,6 +30,16 @@ async def list_sessions(db: AsyncSession = Depends(_get_db)) -> list[SessionOut]
     return [SessionOut(id=r.id, title=r.title) for r in rows]
 
 
+@router.delete("/sessions/{session_id}", status_code=204)
+async def delete_session(session_id: str, db: AsyncSession = Depends(_get_db)) -> None:
+    repo = SessionRepository(db)
+    sess = await repo.get(session_id)
+    if not sess:
+        raise HTTPException(404, "session not found")
+    await db.delete(sess)
+    await db.commit()
+
+
 @router.get("/sessions/{session_id}/messages", response_model=list[MessageOut])
 async def list_messages(session_id: str, db: AsyncSession = Depends(_get_db)) -> list[MessageOut]:
     srepo = SessionRepository(db)
