@@ -18,6 +18,9 @@ def get_structure_backend() -> StructureBackend:
     name = get_settings().structure_backend
     if name == "mock":
         return MockStructureBackend()
+    if name == "esmatlas":
+        from app.backends.structure_esmatlas import EsmAtlasBackend
+        return EsmAtlasBackend()
     if name == "replicate":
         from app.backends.structure_replicate import ReplicateBackend
         return ReplicateBackend()
