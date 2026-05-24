@@ -14,6 +14,19 @@ function isStructureResult(r: Record<string, unknown>): boolean {
   return "pdb" in r && "plddt_mean" in r;
 }
 
+function isUniProtResult(r: Record<string, unknown>): boolean {
+  return "uniprot_id" in r && "organism" in r;
+}
+
+async function copyToClipboard(text: string, label: string) {
+  try {
+    await navigator.clipboard.writeText(text);
+    toast.success(`${label}已复制`);
+  } catch {
+    toast.error("复制失败");
+  }
+}
+
 function downloadPdb(pdb: string, sequence: string) {
   const blob = new Blob([pdb], { type: "chemical/x-pdb" });
   const url = URL.createObjectURL(blob);
@@ -79,10 +92,78 @@ export function ToolResultCard({ result }: Props) {
     );
   }
 
+  if (isUniProtResult(result)) {
+    const uniprotId = String(result.uniprot_id);
+    const name = String(result.name ?? "");
+    const organism = String(result.organism ?? "");
+    const sequence = String(result.sequence ?? "");
+    const length = Number(result.length ?? sequence.length);
+    const fn = result.function ? String(result.function) : "";
+    const keywords = Array.isArray(result.keywords) ? (result.keywords as string[]) : [];
+    return (
+      <Card className="my-2 bg-purple-50/50 border-purple-200">
+        <CardHeader className="flex flex-row items-center justify-between space-y-0 p-3">
+          <CardTitle className="text-sm text-purple-900 font-medium">
+            🗂 UniProt {uniprotId}
+            {name && <span className="ml-2 text-purple-700 font-normal">{name}</span>}
+          </CardTitle>
+          <a
+            href={`https://www.uniprot.org/uniprotkb/${uniprotId}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-xs text-purple-700 hover:underline"
+          >
+            在 UniProt 打开 ↗
+          </a>
+        </CardHeader>
+        <CardContent className="p-3 pt-0 text-sm text-purple-900 space-y-2">
+          <div className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-xs">
+            {organism && (<><span className="text-purple-700">物种</span><span className="italic">{organism}</span></>)}
+            <span className="text-purple-700">长度</span><span>{length} aa</span>
+          </div>
+          {fn && (
+            <details className="text-xs">
+              <summary className="cursor-pointer text-purple-700 hover:text-purple-900">功能</summary>
+              <p className="mt-1 leading-relaxed">{fn}</p>
+            </details>
+          )}
+          {sequence && (
+            <details className="text-xs">
+              <summary className="cursor-pointer text-purple-700 hover:text-purple-900 flex items-center gap-2">
+                <span>序列</span>
+                <button
+                  onClick={(e) => { e.preventDefault(); void copyToClipboard(sequence, "序列"); }}
+                  className="text-purple-600 hover:text-purple-900 underline-offset-2 hover:underline"
+                >复制</button>
+              </summary>
+              <pre className="mt-1 font-mono text-[10px] leading-tight whitespace-pre-wrap break-all bg-purple-100/60 p-2 rounded">
+                {sequence}
+              </pre>
+            </details>
+          )}
+          {keywords.length > 0 && (
+            <div className="flex flex-wrap gap-1">
+              {keywords.map((k) => (
+                <span key={k} className="text-[10px] px-1.5 py-0.5 rounded bg-purple-100 text-purple-800">
+                  {k}
+                </span>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    );
+  }
+
   return (
     <Card className="my-2">
       <CardContent className="p-3 text-xs">
-        <pre className="whitespace-pre-wrap break-all">{JSON.stringify(result, null, 2)}</pre>
+        <details>
+          <summary className="cursor-pointer text-muted-foreground hover:text-foreground select-none">
+            查看原始数据
+          </summary>
+          <pre className="mt-2 whitespace-pre-wrap break-all">{JSON.stringify(result, null, 2)}</pre>
+        </details>
       </CardContent>
     </Card>
   );
