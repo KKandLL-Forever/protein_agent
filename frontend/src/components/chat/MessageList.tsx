@@ -44,7 +44,7 @@ export function MessageList() {
   return (
     <div className="relative flex-1 overflow-hidden">
       <div ref={containerRef} className="absolute inset-0 overflow-y-auto">
-        <div className="mx-auto max-w-3xl px-4">
+        <div className="mx-auto max-w-5xl px-4">
           {messages.map((m) => (
             <MessageBubble key={m.id} message={m} />
           ))}

@@ -19,7 +19,7 @@ export function ChatInput() {
 
   return (
     <div className="border-t p-3">
-      <div className="mx-auto max-w-3xl flex gap-2">
+      <div className="mx-auto max-w-5xl flex gap-2">
       <Textarea
         value={text}
         onChange={(e) => setText(e.target.value)}
