@@ -4,12 +4,31 @@ import type { ChatMessage } from "../../types/events";
 import { ToolCallCard } from "./ToolCallCard";
 import { ToolResultCard } from "./ToolResultCard";
 import { cn } from "../../lib/utils";
+import { useChatStore } from "../../stores/chatStore";
 
 export function MessageBubble({ message }: { message: ChatMessage }) {
+  const messages = useChatStore((s) => s.messages);
+  const isStreaming = useChatStore((s) => s.isStreaming);
+
   if (message.role === "tool") {
     return message.toolResult ? <ToolResultCard result={message.toolResult} /> : null;
   }
   const isUser = message.role === "user";
+
+  const completedToolCallIds = new Set(
+    messages.filter((m) => m.role === "tool" && m.toolCallId).map((m) => m.toolCallId!),
+  );
+  const isLastMessage = messages[messages.length - 1]?.id === message.id;
+  const showTypingIndicator =
+    !isUser &&
+    isStreaming &&
+    isLastMessage &&
+    !message.content &&
+    !message.reasoning &&
+    (!message.toolCalls || message.toolCalls.length === 0);
+  const showReasoningStreaming =
+    !isUser && isStreaming && isLastMessage && !!message.reasoning && !message.content;
+
   return (
     <div className={cn("my-3 flex", isUser ? "justify-end" : "justify-start")}>
       <div className={cn(
@@ -17,10 +36,14 @@ export function MessageBubble({ message }: { message: ChatMessage }) {
         isUser ? "bg-blue-600 text-white" : "bg-gray-100 text-gray-900",
       )}>
         {!isUser && message.reasoning && (
-          <details className="mb-2 group">
+          <details className="mb-2 group" open={showReasoningStreaming}>
             <summary className="cursor-pointer text-xs text-muted-foreground hover:text-foreground select-none">
               <span className="inline-block transition-transform group-open:rotate-90">▸</span>
-              <span className="ml-1">思考过程 ({message.reasoning.length} 字)</span>
+              <span className="ml-1">
+                {showReasoningStreaming
+                  ? `思考中... (${message.reasoning.length} 字)`
+                  : `思考过程 (${message.reasoning.length} 字)`}
+              </span>
             </summary>
             <div className="mt-2 px-3 py-2 bg-muted/50 border-l-2 border-muted-foreground/30 text-xs text-muted-foreground whitespace-pre-wrap font-mono leading-relaxed">
               {message.reasoning}
@@ -42,8 +65,23 @@ export function MessageBubble({ message }: { message: ChatMessage }) {
             <ReactMarkdown remarkPlugins={[remarkGfm]}>{message.content}</ReactMarkdown>
           </div>
         )}
+        {showTypingIndicator && (
+          <div className="flex items-center gap-2 text-muted-foreground text-sm">
+            <span className="inline-flex gap-1">
+              <span className="h-1.5 w-1.5 bg-current rounded-full animate-bounce [animation-delay:-0.3s]"></span>
+              <span className="h-1.5 w-1.5 bg-current rounded-full animate-bounce [animation-delay:-0.15s]"></span>
+              <span className="h-1.5 w-1.5 bg-current rounded-full animate-bounce"></span>
+            </span>
+            <span>正在思考...</span>
+          </div>
+        )}
         {message.toolCalls?.map((tc) => (
-          <ToolCallCard key={tc.id} name={tc.name} args={tc.args} />
+          <ToolCallCard
+            key={tc.id}
+            name={tc.name}
+            args={tc.args}
+            status={completedToolCallIds.has(tc.id) ? "done" : "running"}
+          />
         ))}
       </div>
     </div>

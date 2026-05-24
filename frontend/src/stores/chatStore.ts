@@ -17,11 +17,13 @@ type State = {
   sessions: SessionSummary[];
   messages: ChatMessage[];
   isStreaming: boolean;
+  abortController: AbortController | null;
   initSession: () => Promise<void>;
   loadSessions: () => Promise<void>;
   selectSession: (id: string) => Promise<void>;
   deleteSession: (id: string) => Promise<void>;
   send: (text: string) => Promise<void>;
+  cancel: () => void;
 };
 
 export const useChatStore = create<State>((set, get) => ({
@@ -29,6 +31,13 @@ export const useChatStore = create<State>((set, get) => ({
   sessions: [],
   messages: [],
   isStreaming: false,
+  abortController: null,
+
+  cancel() {
+    const ctrl = get().abortController;
+    if (ctrl) ctrl.abort();
+    set({ isStreaming: false, abortController: null });
+  },
 
   async loadSessions() {
     const sessions = await api<SessionSummary[]>("/api/sessions");
@@ -79,13 +88,14 @@ export const useChatStore = create<State>((set, get) => ({
     const sid = get().sessionId;
     if (!sid) throw new Error("no session");
     const userMsg: ChatMessage = { id: crypto.randomUUID(), role: "user", content: text };
-    set((s) => ({ messages: [...s.messages, userMsg], isStreaming: true }));
+    const controller = new AbortController();
+    set((s) => ({ messages: [...s.messages, userMsg], isStreaming: true, abortController: controller }));
 
     let assistant: ChatMessage = { id: crypto.randomUUID(), role: "assistant", content: "" };
     set((s) => ({ messages: [...s.messages, assistant] }));
 
     try {
-      for await (const ev of streamChat(sid, text)) {
+      for await (const ev of streamChat(sid, text, controller.signal)) {
         if (ev.type === "token") {
           assistant = { ...assistant, content: assistant.content + ev.content };
           set((s) => ({
@@ -127,8 +137,20 @@ export const useChatStore = create<State>((set, get) => ({
           }));
         }
       }
+    } catch (err) {
+      if ((err as Error)?.name === "AbortError") {
+        assistant = {
+          ...assistant,
+          content: assistant.content + (assistant.content ? "\n\n" : "") + "_[已中止]_",
+        };
+        set((s) => ({
+          messages: s.messages.map((m) => (m.id === assistant.id ? assistant : m)),
+        }));
+      } else {
+        throw err;
+      }
     } finally {
-      set({ isStreaming: false });
+      set({ isStreaming: false, abortController: null });
     }
   },
 }));

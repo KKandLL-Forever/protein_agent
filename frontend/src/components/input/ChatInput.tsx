@@ -6,6 +6,7 @@ import { Textarea } from "@/components/ui/textarea";
 export function ChatInput() {
   const [text, setText] = useState("");
   const send = useChatStore((s) => s.send);
+  const cancel = useChatStore((s) => s.cancel);
   const isStreaming = useChatStore((s) => s.isStreaming);
   const sessionId = useChatStore((s) => s.sessionId);
 
@@ -32,9 +33,15 @@ export function ChatInput() {
         className="flex-1 resize-none"
         disabled={isStreaming || !sessionId}
       />
-      <Button onClick={onSend} disabled={isStreaming || !text.trim() || !sessionId}>
-        {isStreaming ? "进行中..." : "发送"}
-      </Button>
+      {isStreaming ? (
+        <Button variant="destructive" onClick={cancel}>
+          停止
+        </Button>
+      ) : (
+        <Button onClick={onSend} disabled={!text.trim() || !sessionId}>
+          发送
+        </Button>
+      )}
     </div>
   );
 }
