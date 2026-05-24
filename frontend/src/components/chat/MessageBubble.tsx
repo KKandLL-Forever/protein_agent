@@ -62,7 +62,10 @@ export function MessageBubble({ message }: { message: ChatMessage }) {
             "prose prose-sm max-w-none break-words",
             // tighten chat density
             "prose-p:my-1.5 prose-headings:my-2 prose-ul:my-2 prose-ol:my-2 prose-li:my-0",
-            "prose-pre:my-2 prose-pre:bg-slate-900 prose-pre:text-slate-100 prose-pre:rounded-md prose-pre:px-3 prose-pre:py-2",
+            "prose-pre:my-2 prose-pre:bg-slate-900 prose-pre:rounded-md prose-pre:px-3 prose-pre:py-2",
+            // ensure block code text is readable on dark pre bg (typography plugin
+            // sets code color independently from pre, so override via descendant selector)
+            "[&_pre_code]:text-slate-100 [&_pre_code]:bg-transparent [&_pre_code]:font-mono [&_pre_code]:text-xs",
             "prose-code:before:content-none prose-code:after:content-none prose-code:rounded prose-code:px-1 prose-code:py-0.5",
             // colors per bubble
             isUser
