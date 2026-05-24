@@ -16,6 +16,17 @@ export function MessageBubble({ message }: { message: ChatMessage }) {
         "max-w-2xl rounded-lg px-3 py-2",
         isUser ? "bg-blue-600 text-white" : "bg-gray-100 text-gray-900",
       )}>
+        {!isUser && message.reasoning && (
+          <details className="mb-2 group">
+            <summary className="cursor-pointer text-xs text-muted-foreground hover:text-foreground select-none">
+              <span className="inline-block transition-transform group-open:rotate-90">▸</span>
+              <span className="ml-1">思考过程 ({message.reasoning.length} 字)</span>
+            </summary>
+            <div className="mt-2 px-3 py-2 bg-muted/50 border-l-2 border-muted-foreground/30 text-xs text-muted-foreground whitespace-pre-wrap font-mono leading-relaxed">
+              {message.reasoning}
+            </div>
+          </details>
+        )}
         {message.content && (
           <div className={cn(
             "prose prose-sm max-w-none break-words",

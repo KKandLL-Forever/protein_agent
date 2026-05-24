@@ -9,6 +9,7 @@ type RawMessage = {
   content: string;
   tool_calls?: { id: string; name: string; args: Record<string, unknown> }[] | null;
   tool_call_id?: string | null;
+  reasoning?: string | null;
 };
 
 type State = {
@@ -54,6 +55,7 @@ export const useChatStore = create<State>((set, get) => ({
         content: m.content,
         toolCalls: m.tool_calls ?? undefined,
         toolCallId: m.tool_call_id ?? undefined,
+        reasoning: m.reasoning ?? undefined,
         toolResult,
       };
     });
@@ -89,6 +91,16 @@ export const useChatStore = create<State>((set, get) => ({
           set((s) => ({
             messages: s.messages.map((m) => (m.id === assistant.id ? assistant : m)),
           }));
+        } else if (ev.type === "reasoning_token") {
+          assistant = {
+            ...assistant,
+            reasoning: (assistant.reasoning ?? "") + ev.content,
+          };
+          set((s) => ({
+            messages: s.messages.map((m) => (m.id === assistant.id ? assistant : m)),
+          }));
+        } else if (ev.type === "reasoning_done") {
+          // no-op: reasoning stream marker
         } else if (ev.type === "tool_call") {
           assistant = {
             ...assistant,

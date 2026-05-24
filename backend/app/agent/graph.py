@@ -40,15 +40,27 @@ async def stream_chat(
     config = {"configurable": {"thread_id": session_id}}
 
     new_messages: list = []
+    reasoning_buffer = ""
     async for event in graph.astream_events(initial, config=config, version="v2"):
         kind = event["event"]
         if kind == "on_chat_model_stream":
             chunk = event["data"]["chunk"]
+            reasoning = (getattr(chunk, "additional_kwargs", None) or {}).get("reasoning_content")
+            if reasoning:
+                reasoning_buffer += reasoning
+                yield {"type": "reasoning_token", "content": reasoning}
             if chunk.content:
                 yield {"type": "token", "content": chunk.content}
         elif kind == "on_chat_model_end":
             msg = event["data"]["output"]
+            final_reasoning = reasoning_buffer or (
+                (getattr(msg, "additional_kwargs", None) or {}).get("reasoning_content", "")
+            )
+            setattr(msg, "_reasoning", final_reasoning or None)
+            reasoning_buffer = ""
             new_messages.append(msg)
+            if final_reasoning:
+                yield {"type": "reasoning_done"}
             if getattr(msg, "tool_calls", None):
                 for tc in msg.tool_calls:
                     yield {"type": "tool_call", "id": tc["id"], "name": tc["name"], "args": tc["args"]}
@@ -79,6 +91,7 @@ async def stream_chat(
                     {"id": tc["id"], "name": tc["name"], "args": tc["args"]}
                     for tc in (m.tool_calls or [])
                 ] or None,
+                reasoning=getattr(m, "_reasoning", None),
             )
         elif isinstance(m, ToolMessage):
             content = m.content if isinstance(m.content, str) else json.dumps(m.content, ensure_ascii=False)

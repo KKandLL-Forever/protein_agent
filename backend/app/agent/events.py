@@ -3,7 +3,16 @@ from typing import TypedDict, Literal, Any
 
 
 class ServerEvent(TypedDict, total=False):
-    type: Literal["token", "tool_call", "tool_result", "message_done", "error", "done"]
+    type: Literal[
+        "token",
+        "reasoning_token",
+        "reasoning_done",
+        "tool_call",
+        "tool_result",
+        "message_done",
+        "error",
+        "done",
+    ]
     content: str
     id: str
     name: str

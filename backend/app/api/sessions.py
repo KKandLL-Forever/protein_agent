@@ -54,6 +54,7 @@ async def list_messages(session_id: str, db: AsyncSession = Depends(_get_db)) ->
             content=m.content,
             tool_calls=json.loads(m.tool_calls) if m.tool_calls else None,
             tool_call_id=m.tool_call_id,
+            reasoning=m.reasoning,
         )
         for m in msgs
     ]

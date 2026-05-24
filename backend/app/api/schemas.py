@@ -17,3 +17,4 @@ class MessageOut(BaseModel):
     content: str
     tool_calls: list[dict] | None = None
     tool_call_id: str | None = None
+    reasoning: str | None = None
