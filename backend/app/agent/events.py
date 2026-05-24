@@ -9,6 +9,7 @@ class ServerEvent(TypedDict, total=False):
         "reasoning_done",
         "tool_call",
         "tool_result",
+        "plan",
         "message_done",
         "error",
         "done",
@@ -18,6 +19,7 @@ class ServerEvent(TypedDict, total=False):
     name: str
     args: dict[str, Any]
     result: dict[str, Any]
+    plan: dict[str, Any]
     error: str
     message: str
 

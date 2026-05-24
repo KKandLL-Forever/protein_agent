@@ -1,6 +1,7 @@
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import type { ChatMessage } from "../../types/events";
+import { PlanCard } from "./PlanCard";
 import { ToolCallCard } from "./ToolCallCard";
 import { ToolResultCard } from "./ToolResultCard";
 import { cn } from "../../lib/utils";
@@ -49,6 +50,12 @@ export function MessageBubble({ message }: { message: ChatMessage }) {
               {message.reasoning}
             </div>
           </details>
+        )}
+        {!isUser && message.plan && (
+          <PlanCard
+            plan={message.plan}
+            allDone={!isStreaming || !isLastMessage}
+          />
         )}
         {message.content && (
           <div className={cn(

@@ -2,7 +2,7 @@ from langgraph.graph import END, StateGraph
 from langgraph.prebuilt import ToolNode
 
 from app.agent import llm as _llm_module
-from app.agent.nodes import make_llm_node, route_tools
+from app.agent.nodes import make_llm_node, make_planner_node, route_tools
 from app.agent.state import AgentState
 from app.tools import TOOLS
 
@@ -10,9 +10,11 @@ from app.tools import TOOLS
 def build_graph(checkpointer, llm=None):
     llm = llm or _llm_module.get_llm()
     g = StateGraph(AgentState)
+    g.add_node("planner", make_planner_node(llm))
     g.add_node("llm", make_llm_node(llm))
     g.add_node("tools", ToolNode(TOOLS))
-    g.set_entry_point("llm")
+    g.set_entry_point("planner")
+    g.add_edge("planner", "llm")
     g.add_conditional_edges("llm", route_tools, {"tools": "tools", "end": END})
     g.add_edge("tools", "llm")
     return g.compile(checkpointer=checkpointer)
@@ -41,9 +43,18 @@ async def stream_chat(
 
     new_messages: list = []
     reasoning_buffer = ""
+    current_plan: dict | None = None
     async for event in graph.astream_events(initial, config=config, version="v2"):
         kind = event["event"]
-        if kind == "on_chat_model_stream":
+        if kind == "on_chain_end" and event.get("name") == "planner":
+            plan_obj = (event.get("data", {}) or {}).get("output", {}) or {}
+            plan_val = plan_obj.get("plan") if isinstance(plan_obj, dict) else None
+            if plan_val is not None:
+                current_plan = (
+                    plan_val.model_dump() if hasattr(plan_val, "model_dump") else plan_val
+                )
+                yield {"type": "plan", "plan": current_plan}
+        elif kind == "on_chat_model_stream":
             chunk = event["data"]["chunk"]
             reasoning = (getattr(chunk, "additional_kwargs", None) or {}).get("reasoning_content")
             if reasoning:
@@ -81,6 +92,7 @@ async def stream_chat(
                     "result": payload,
                 }
 
+    plan_attached = False
     for m in new_messages:
         if isinstance(m, AIMessage):
             await message_repo.append(
@@ -92,7 +104,9 @@ async def stream_chat(
                     for tc in (m.tool_calls or [])
                 ] or None,
                 reasoning=getattr(m, "_reasoning", None),
+                plan=current_plan if not plan_attached else None,
             )
+            plan_attached = True
         elif isinstance(m, ToolMessage):
             content = m.content if isinstance(m.content, str) else json.dumps(m.content, ensure_ascii=False)
             await message_repo.append(

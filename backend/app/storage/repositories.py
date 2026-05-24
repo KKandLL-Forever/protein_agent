@@ -37,6 +37,7 @@ class MessageRepository:
         tool_calls: list[dict] | None = None,
         tool_call_id: str | None = None,
         reasoning: str | None = None,
+        plan: dict | None = None,
     ) -> Message:
         m = Message(
             id=str(uuid.uuid4()),
@@ -46,6 +47,7 @@ class MessageRepository:
             tool_calls=json.dumps(tool_calls) if tool_calls else None,
             tool_call_id=tool_call_id,
             reasoning=reasoning,
+            plan=json.dumps(plan, ensure_ascii=False) if plan else None,
         )
         self.db.add(m)
         await self.db.flush()

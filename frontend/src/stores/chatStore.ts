@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { api } from "../api/client";
 import { streamChat } from "../api/chatStream";
-import type { ChatMessage, SessionSummary } from "../types/events";
+import type { ChatMessage, Plan, SessionSummary } from "../types/events";
 
 type RawMessage = {
   id: string;
@@ -10,6 +10,7 @@ type RawMessage = {
   tool_calls?: { id: string; name: string; args: Record<string, unknown> }[] | null;
   tool_call_id?: string | null;
   reasoning?: string | null;
+  plan?: Plan | null;
 };
 
 type State = {
@@ -65,6 +66,7 @@ export const useChatStore = create<State>((set, get) => ({
         toolCalls: m.tool_calls ?? undefined,
         toolCallId: m.tool_call_id ?? undefined,
         reasoning: m.reasoning ?? undefined,
+        plan: m.plan ?? undefined,
         toolResult,
       };
     });
@@ -111,6 +113,11 @@ export const useChatStore = create<State>((set, get) => ({
           }));
         } else if (ev.type === "reasoning_done") {
           // no-op: reasoning stream marker
+        } else if (ev.type === "plan") {
+          assistant = { ...assistant, plan: ev.plan };
+          set((s) => ({
+            messages: s.messages.map((m) => (m.id === assistant.id ? assistant : m)),
+          }));
         } else if (ev.type === "tool_call") {
           assistant = {
             ...assistant,

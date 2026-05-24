@@ -18,3 +18,4 @@ class MessageOut(BaseModel):
     tool_calls: list[dict] | None = None
     tool_call_id: str | None = None
     reasoning: str | None = None
+    plan: dict | None = None
