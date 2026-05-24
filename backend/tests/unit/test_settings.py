@@ -24,7 +24,7 @@ def test_settings_invalid_backend_raises(monkeypatch):
 def test_settings_structure_backend_defaults(monkeypatch):
     monkeypatch.setenv("LLM_API_KEY", "k")
     monkeypatch.delenv("STRUCTURE_BACKEND", raising=False)
-    s = Settings()
+    s = Settings(_env_file=None)  # ignore user's .env to test pure defaults
     assert s.structure_backend == "mock"
     assert s.replicate_api_token is None
 
