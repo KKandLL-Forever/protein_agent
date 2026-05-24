@@ -55,6 +55,10 @@ async def stream_chat(
                 )
                 yield {"type": "plan", "plan": current_plan}
         elif kind == "on_chat_model_stream":
+            # Skip token stream from the planner node — its raw JSON output is consumed
+            # via on_chain_end ("plan" event), not as user-visible tokens.
+            if (event.get("metadata") or {}).get("langgraph_node") == "planner":
+                continue
             chunk = event["data"]["chunk"]
             reasoning = (getattr(chunk, "additional_kwargs", None) or {}).get("reasoning_content")
             if reasoning:
@@ -63,6 +67,10 @@ async def stream_chat(
             if chunk.content:
                 yield {"type": "token", "content": chunk.content}
         elif kind == "on_chat_model_end":
+            # Skip planner's chat-model-end too — we don't want its raw JSON in messages.
+            if (event.get("metadata") or {}).get("langgraph_node") == "planner":
+                reasoning_buffer = ""  # discard any planner-side reasoning
+                continue
             msg = event["data"]["output"]
             final_reasoning = reasoning_buffer or (
                 (getattr(msg, "additional_kwargs", None) or {}).get("reasoning_content", "")
